@@ -1,0 +1,37 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: school-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build: ./backend
+    container_name: school-backend
+    depends_on:
+      - mongo
+    environment:
+      - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/school_db}
+      - JWT_SECRET=${JWT_SECRET:-super_secret_jwt}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-changeme}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-changeme}
+      - BASE_URL=${BASE_URL:-http://localhost:8080}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: school-frontend
+    environment:
+      - VITE_API_BASE=${VITE_API_BASE:-http://localhost:8080}
+      - VITE_RAZORPAY_KEY_ID=${VITE_RAZORPAY_KEY_ID:-changeme}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
